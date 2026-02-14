@@ -1,7 +1,7 @@
 --[[
-    PrivT Script - ABSOLUTE BILINGUAL (СТАБИЛЬНАЯ ВЕРСИЯ)
-    ESP + Aimbot + Speed + Jump + Noclip + Sky + FPS Boost
-    РУССКИЙ / ENGLISH
+    PrivT Script - PREMIUM EDITION
+    ESP + Aimbot + FOV Circle + Speed + Jump + Noclip + Sky + FPS Boost
+    С ПРЕДУПРЕЖДЕНИЕМ О БАНЕ
 ]]
 
 -- Проверка на инжектор
@@ -14,7 +14,105 @@ if not Drawing then
     return
 end
 
--- Сервисы
+-- ============================================
+-- ПРЕДУПРЕЖДЕНИЕ О БАНЕ (60 секунд)
+-- ============================================
+local warnGui = Instance.new("ScreenGui")
+warnGui.Parent = game:GetService("CoreGui")
+warnGui.Name = "BanWarning"
+warnGui.ResetOnSpawn = false
+
+local warnFrame = Instance.new("Frame")
+warnFrame.Size = UDim2.new(0, 500, 0, 300)
+warnFrame.Position = UDim2.new(0.5, -250, 0.5, -150)
+warnFrame.BackgroundColor3 = Color3.fromRGB(20, 0, 0)
+warnFrame.BackgroundTransparency = 0.1
+warnFrame.BorderSizePixel = 2
+warnFrame.BorderColor3 = Color3.fromRGB(255, 0, 0)
+warnFrame.Parent = warnGui
+
+local warnCorner = Instance.new("UICorner")
+warnCorner.CornerRadius = UDim.new(0, 15)
+warnCorner.Parent = warnFrame
+
+local warnTitle = Instance.new("TextLabel")
+warnTitle.Size = UDim2.new(1, 0, 0, 60)
+warnTitle.Position = UDim2.new(0, 0, 0, 20)
+warnTitle.Text = "⚠️ ВНИМАНИЕ! ⚠️"
+warnTitle.TextColor3 = Color3.fromRGB(255, 50, 50)
+warnTitle.TextSize = 40
+warnTitle.Font = Enum.Font.GothamBold
+warnTitle.BackgroundTransparency = 1
+warnTitle.Parent = warnFrame
+
+local warnText = Instance.new("TextLabel")
+warnText.Size = UDim2.new(1, -40, 0, 100)
+warnText.Position = UDim2.new(0, 20, 0, 90)
+warnText.Text = "Использование читов может привести к БАНУ аккаунта!\n\nRoblox активно борется с читерами.\nТы используешь этот скрипт на свой страх и риск."
+warnText.TextColor3 = Color3.fromRGB(255, 200, 200)
+warnText.TextSize = 18
+warnText.Font = Enum.Font.Gotham
+warnText.BackgroundTransparency = 1
+warnText.TextWrapped = true
+warnText.Parent = warnFrame
+
+local timerText = Instance.new("TextLabel")
+timerText.Size = UDim2.new(1, 0, 0, 50)
+timerText.Position = UDim2.new(0, 0, 0, 200)
+timerText.Text = "60"
+timerText.TextColor3 = Color3.fromRGB(255, 255, 0)
+timerText.TextSize = 40
+timerText.Font = Enum.Font.GothamBold
+timerText.BackgroundTransparency = 1
+timerText.Parent = warnFrame
+
+local acceptBtn = Instance.new("TextButton")
+acceptBtn.Size = UDim2.new(0, 150, 0, 40)
+acceptBtn.Position = UDim2.new(0.5, -75, 0, 250)
+acceptBtn.Text = "ПРИНИМАЮ"
+acceptBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+acceptBtn.TextSize = 16
+acceptBtn.Font = Enum.Font.GothamBold
+acceptBtn.BackgroundColor3 = Color3.fromRGB(0, 100, 0)
+acceptBtn.BorderSizePixel = 0
+acceptBtn.Visible = false
+acceptBtn.Parent = warnFrame
+
+local acceptCorner = Instance.new("UICorner")
+acceptCorner.CornerRadius = UDim.new(0, 8)
+acceptCorner.Parent = acceptBtn
+
+-- Таймер на 60 секунд
+local timeLeft = 60
+local timerConnection = game:GetService("RunService").Heartbeat:Connect(function()
+    timeLeft = timeLeft - 0.1
+    if timeLeft <= 0 then
+        timerConnection:Disconnect()
+        warnFrame.BackgroundColor3 = Color3.fromRGB(0, 20, 0)
+        warnFrame.BorderColor3 = Color3.fromRGB(0, 255, 0)
+        warnTitle.Text = "⚠️ ВНИМАНИЕ! ⚠️"
+        warnTitle.TextColor3 = Color3.fromRGB(100, 255, 100)
+        warnText.Text = "60 секунд прошло.\nТы подтверждаешь, что используешь скрипт на свой страх и риск."
+        timerText.Visible = false
+        acceptBtn.Visible = true
+    else
+        timerText.Text = string.format("%.1f", timeLeft)
+    end
+end)
+
+-- Ожидание подтверждения
+local waitForAccept = function()
+    local event = acceptBtn.MouseButton1Click:Wait()
+    warnGui:Destroy()
+end
+
+if timeLeft > 0 then
+    waitForAccept()
+end
+
+-- ============================================
+-- ОСНОВНОЙ СКРИПТ
+-- ============================================
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -24,17 +122,13 @@ local Camera = workspace.CurrentCamera
 local LocalPlayer = Players.LocalPlayer
 local Mouse = LocalPlayer:GetMouse()
 
--- ============================================
--- ЯЗЫК / LANGUAGE
--- ============================================
-local Language = "RU" -- "RU" или "EN"
+-- Язык
+local Language = "RU"
 local function text(ru, en)
     return Language == "RU" and ru or en
 end
 
--- ============================================
--- НАСТРОЙКИ
--- ============================================
+-- Настройки
 local Settings = {
     ESP = false,
     Aimbot = false,
@@ -56,6 +150,40 @@ local lastTime = tick()
 local menuOpen = true
 local currentSky = nil
 local noclipConnection = nil
+local fovRadius = 150 -- Радиус FOV круга
+
+-- ============================================
+-- FOV КРУГ ДЛЯ АИМБОТА
+-- ============================================
+local fovCircle = Drawing.new("Circle")
+fovCircle.Visible = false
+fovCircle.Thickness = 2
+fovCircle.NumSides = 64
+fovCircle.Filled = false
+fovCircle.Color = Color3.fromRGB(255, 255, 255)
+fovCircle.Radius = fovRadius
+fovCircle.Position = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+
+-- Внутренний круг для красоты
+local fovCircleInner = Drawing.new("Circle")
+fovCircleInner.Visible = false
+fovCircleInner.Thickness = 1
+fovCircleInner.NumSides = 64
+fovCircleInner.Filled = false
+fovCircleInner.Color = Color3.fromRGB(200, 200, 255)
+fovCircleInner.Transparency = 0.5
+fovCircleInner.Radius = fovRadius - 2
+fovCircleInner.Position = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+
+-- Текст с радиусом
+local fovText = Drawing.new("Text")
+fovText.Visible = false
+fovText.Size = 12
+fovText.Font = 2
+fovText.Outline = true
+fovText.Color = Color3.fromRGB(200, 200, 255)
+fovText.Position = Vector2.new(Camera.ViewportSize.X / 2 - 30, Camera.ViewportSize.Y / 2 + fovRadius + 15)
+fovText.Text = "FOV: " .. fovRadius
 
 -- ============================================
 -- НЕБО
@@ -266,11 +394,11 @@ local function resetGraphics()
 end
 
 -- ============================================
--- AIMBOT
+-- AIMBOT С FOV
 -- ============================================
-local function getClosestPlayer()
+local function getClosestPlayerInFOV()
     local closest = nil
-    local shortestDist = math.huge
+    local shortestDist = fovRadius
     local center = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
     
     for _, player in pairs(Players:GetPlayers()) do
@@ -295,6 +423,34 @@ end
 -- ГЛАВНЫЙ ЦИКЛ
 -- ============================================
 RunService.RenderStepped:Connect(function()
+    -- Обновление FOV круга
+    local center = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+    fovCircle.Position = center
+    fovCircleInner.Position = center
+    fovText.Position = Vector2.new(center.X - 30, center.Y + fovRadius + 15)
+    fovText.Text = "FOV: " .. fovRadius
+    
+    -- Показываем/скрываем FOV круг
+    if Settings.Aimbot then
+        fovCircle.Visible = true
+        fovCircleInner.Visible = true
+        fovText.Visible = true
+        
+        -- Меняем цвет если есть цель
+        local target = getClosestPlayerInFOV()
+        if target then
+            fovCircle.Color = Color3.fromRGB(0, 255, 0) -- Зеленый
+            fovCircleInner.Color = Color3.fromRGB(0, 255, 0)
+        else
+            fovCircle.Color = Color3.fromRGB(255, 255, 255) -- Белый
+            fovCircleInner.Color = Color3.fromRGB(255, 255, 255)
+        end
+    else
+        fovCircle.Visible = false
+        fovCircleInner.Visible = false
+        fovText.Visible = false
+    end
+    
     -- FPS
     frameCount = frameCount + 1
     local currentTime = tick()
@@ -403,9 +559,9 @@ RunService.RenderStepped:Connect(function()
         for _, dist in pairs(espDistance) do dist.Visible = false end
     end
     
-    -- Aimbot
+    -- Aimbot с FOV
     if Settings.Aimbot and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
-        local target = getClosestPlayer()
+        local target = getClosestPlayerInFOV()
         if target and target.Character and target.Character:FindFirstChild("Head") then
             Camera.CFrame = CFrame.new(Camera.CFrame.Position, target.Character.Head.Position)
         end
@@ -413,16 +569,16 @@ RunService.RenderStepped:Connect(function()
 end)
 
 -- ============================================
--- КРАСИВОЕ МЕНЮ
+-- МЕНЮ
 -- ============================================
 local gui = Instance.new("ScreenGui")
 gui.Parent = game:GetService("CoreGui")
-gui.Name = "PrivT_Bilingual"
+gui.Name = "PrivT_Menu"
 gui.ResetOnSpawn = false
 
 -- Главное окно
 local mainFrame = Instance.new("Frame")
-mainFrame.Size = UDim2.new(0, 340, 0, 650)
+mainFrame.Size = UDim2.new(0, 340, 0, 700)
 mainFrame.Position = UDim2.new(0, 30, 0, 30)
 mainFrame.BackgroundColor3 = Color3.fromRGB(5, 5, 10)
 mainFrame.BackgroundTransparency = 0.1
@@ -445,28 +601,12 @@ local corner = Instance.new("UICorner")
 corner.CornerRadius = UDim.new(0, 15)
 corner.Parent = mainFrame
 
--- Тень
-local shadow = Instance.new("ImageLabel")
-shadow.Size = UDim2.new(1, 20, 1, 20)
-shadow.Position = UDim2.new(0, -10, 0, -10)
-shadow.BackgroundTransparency = 1
-shadow.Image = "rbxassetid://1316045217"
-shadow.ImageColor3 = Color3.new(0, 0, 0)
-shadow.ImageTransparency = 0.7
-shadow.ScaleType = Enum.ScaleType.Slice
-shadow.SliceCenter = Rect.new(10, 10, 10, 10)
-shadow.Parent = mainFrame
-
 -- Верхний градиент
 local topGradient = Instance.new("Frame")
 topGradient.Size = UDim2.new(1, 0, 0, 90)
 topGradient.BackgroundColor3 = Color3.fromRGB(30, 20, 50)
 topGradient.BorderSizePixel = 0
 topGradient.Parent = mainFrame
-
-local topCorner = Instance.new("UICorner")
-topCorner.CornerRadius = UDim.new(0, 15)
-topCorner.Parent = topGradient
 
 local gradient = Instance.new("UIGradient")
 gradient.Color = ColorSequence.new({
@@ -479,7 +619,7 @@ gradient.Parent = topGradient
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, 0, 0, 50)
 title.Position = UDim2.new(0, 0, 0, 5)
-title.Text = text("PRIVT ABSOLUTE", "PRIVT ABSOLUTE")
+title.Text = text("PRIVT FOV EDITION", "PRIVT FOV EDITION")
 title.TextColor3 = Color3.fromRGB(255, 255, 255)
 title.TextSize = 26
 title.Font = Enum.Font.GothamBold
@@ -505,7 +645,7 @@ langCorner.Parent = langBtn
 local subtitle = Instance.new("TextLabel")
 subtitle.Size = UDim2.new(1, 0, 0, 20)
 subtitle.Position = UDim2.new(0, 0, 0, 60)
-subtitle.Text = text("ВЫБОР СКОРОСТИ И ПРЫЖКА", "SPEED & JUMP SELECTION")
+subtitle.Text = text("С FOV КРУГОМ", "WITH FOV CIRCLE")
 subtitle.TextColor3 = Color3.fromRGB(200, 180, 255)
 subtitle.TextSize = 11
 subtitle.Font = Enum.Font.Gotham
@@ -520,7 +660,7 @@ container.BackgroundTransparency = 1
 container.BorderSizePixel = 0
 container.ScrollBarThickness = 4
 container.ScrollBarImageColor3 = Color3.fromRGB(140, 100, 220)
-container.CanvasSize = UDim2.new(0, 0, 0, 1000)
+container.CanvasSize = UDim2.new(0, 0, 0, 1100)
 container.Parent = mainFrame
 
 -- Функция создания кнопки
@@ -711,7 +851,10 @@ yPos = yPos + buttonHeight + spacing
 local aimBtn = createButton("AIMBOT", "AIMBOT", "🎯", "Автонаведение (ПКМ)", "Auto aim (RMB)", yPos)
 yPos = yPos + buttonHeight + spacing
 
--- Слайдеры
+-- Слайдер для FOV
+local fovSlider = createSlider("FOV РАДИУС", "FOV RADIUS", "🎯", 50, 300, fovRadius, "Радиус прицела", "Aim radius", yPos)
+yPos = yPos + 68
+
 local speedSlider = createSlider("СКОРОСТЬ", "SPEED", "⚡", 16, 100, 25, "Выбери скорость бега", "Select movement speed", yPos)
 yPos = yPos + 68
 
@@ -760,16 +903,12 @@ bottomBar.BackgroundTransparency = 0.3
 bottomBar.BorderSizePixel = 0
 bottomBar.Parent = mainFrame
 
-local bottomCorner = Instance.new("UICorner")
-bottomCorner.CornerRadius = UDim.new(0, 15)
-bottomCorner.Parent = bottomBar
-
 local bottomText = Instance.new("TextLabel")
 bottomText.Size = UDim2.new(1, -20, 1, 0)
 bottomText.Position = UDim2.new(0, 10, 0, 0)
 bottomText.Text = text(
-    "ПКМ - Aimbot | Insert - скрыть",
-    "RMB - Aimbot | Insert - hide"
+    "ПКМ - Aimbot | Insert - скрыть | FOV круг",
+    "RMB - Aimbot | Insert - hide | FOV circle"
 )
 bottomText.TextColor3 = Color3.fromRGB(150, 150, 150)
 bottomText.TextSize = 10
@@ -782,18 +921,11 @@ bottomText.Parent = bottomBar
 -- ОБРАБОТЧИКИ КНОПОК
 -- ============================================
 
--- Переключатель языка
 langBtn.MouseButton1Click:Connect(function()
     Language = Language == "RU" and "EN" or "RU"
     langBtn.Text = Language == "RU" and "🇷🇺 RU" or "🇬🇧 EN"
-    
-    -- Обновляем заголовок
-    title.Text = text("PRIVT ABSOLUTE", "PRIVT ABSOLUTE")
-    subtitle.Text = text("ВЫБОР СКОРОСТИ И ПРЫЖКА", "SPEED & JUMP SELECTION")
-    bottomText.Text = text(
-        "ПКМ - Aimbot | Insert - скрыть",
-        "RMB - Aimbot | Insert - hide"
-    )
+    title.Text = text("PRIVT FOV EDITION", "PRIVT FOV EDITION")
+    subtitle.Text = text("С FOV КРУГОМ", "WITH FOV CIRCLE")
 end)
 
 espBtn.btn.MouseButton1Click:Connect(function()
@@ -926,7 +1058,6 @@ resetBtn.btn.MouseButton1Click:Connect(function()
     Settings.Sky = false
     Settings.Boost = false
     
-    -- Обновляем кнопки
     espBtn.status.Text = "OFF"
     espBtn.status.TextColor3 = Color3.fromRGB(255, 80, 80)
     espBtn.frame.BackgroundColor3 = Color3.fromRGB(15, 15, 25)
@@ -961,7 +1092,7 @@ resetBtn.btn.MouseButton1Click:Connect(function()
     end
 end)
 
--- Обновление скорости и прыжка
+-- Обновление значений
 RunService.Heartbeat:Connect(function()
     if Settings.Speed then
         speedValue = speedSlider.get()
@@ -972,9 +1103,14 @@ RunService.Heartbeat:Connect(function()
         jumpValue = jumpSlider.get()
         applyJump()
     end
+    
+    fovRadius = fovSlider.get()
+    fovCircle.Radius = fovRadius
+    fovCircleInner.Radius = fovRadius - 2
+    fovText.Text = "FOV: " .. fovRadius
 end)
 
--- Кнопка применения скорости
+-- Кнопки применения
 local speedApplyBtn = Instance.new("TextButton")
 speedApplyBtn.Size = UDim2.new(0, 60, 0, 25)
 speedApplyBtn.Position = UDim2.new(1, -70, 0, 5)
@@ -998,7 +1134,6 @@ speedApplyBtn.MouseButton1Click:Connect(function()
     end
 end)
 
--- Кнопка применения прыжка
 local jumpApplyBtn = Instance.new("TextButton")
 jumpApplyBtn.Size = UDim2.new(0, 60, 0, 25)
 jumpApplyBtn.Position = UDim2.new(1, -70, 0, 5)
@@ -1034,24 +1169,24 @@ end)
 -- ЗАГРУЗКА
 -- ============================================
 game:GetService("StarterGui"):SetCore("SendNotification", {
-    Title = text("✨ PRIVT ABSOLUTE ✨", "✨ PRIVT ABSOLUTE ✨"),
-    Text = text("🇷🇺 Стабильная версия / 🇬🇧 Stable version", "🇷🇺 Stable version / 🇬🇧 Stable version"),
-    Duration = 4
+    Title = text("⚠️ PRIVT FOV EDITION ⚠️", "⚠️ PRIVT FOV EDITION ⚠️"),
+    Text = text("Ты подтвердил использование на свой страх и риск", "You confirmed use at your own risk"),
+    Duration = 3
 })
 
 print[[
 ╔═══════════════════════════════════╗
-║     ✨ PRIVT ABSOLUTE ✨           ║
-║  🇷🇺 РУССКАЯ / 🇬🇧 ENGLISH         ║
+║     ⚠️ PRIVT FOV EDITION ⚠️       ║
+║  С предупреждением о бане        ║
+║  With ban warning                ║
 ║  ✓ ESP + Health Bars              ║
-║  ✓ Aimbot (ПКМ/RMB)               ║
+║  ✓ Aimbot с FOV кругом            ║
 ║  ✓ Speed (16-100)                 ║
 ║  ✓ Jump (50-200)                  ║
 ║  ✓ NOCLIP                         ║
 ║  ✓ Sky (5 types)                  ║
 ║  ✓ FPS Boost                      ║
 ║  ✓ FPS + Ping meter               ║
-║  ✓ Glass interface                ║
 ║  ✓ Insert - hide menu             ║
 ╚═══════════════════════════════════╝
 ]]
